@@ -1,0 +1,7 @@
+﻿__pycache__/
+*.pkl
+*.h5
+*.pyc
+.vs/
+voc_app.pkl
+scaler_app.pkl

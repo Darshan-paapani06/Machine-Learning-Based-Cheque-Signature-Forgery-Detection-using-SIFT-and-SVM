@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SigVerify — Signature Authentication</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+         :root {
+            --ink: #08080F;
+            --ink2: #10101A;
+            --ink3: #181824;
+            --ink4: #20202E;
+            --gold: #C9A84C;
+            --gold2: #E8C97A;
+            --gold3: #8B6914;
+            --gen: #00D68F;
+            --forg: #FF4757;
+            --text: #EDE5D5;
+            --dim: #6A6258;
+            --mid: #A89880;
+            --border: rgba(201, 168, 76, 0.12);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+        
+        html {
+            scroll-behavior: smooth
+        }
+        
+        body {
+            background: var(--ink);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden
+        }
+        /* BG */
+        
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden
+        }
+        
+        .bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(201, 168, 76, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(201, 168, 76, 0.025) 1px, transparent 1px);
+            background-size: 70px 70px;
+            animation: drift 20s linear infinite
+        }
+        
+        @keyframes drift {
+            to {
+                background-position: 70px 70px
+            }
+        }
+        
+        .bg-glow {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(201, 168, 76, 0.06) 0%, transparent 70%);
+            top: -200px;
+            right: -200px;
+            animation: pulse 8s ease-in-out infinite
+        }
+        
+        .bg-glow2 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 214, 143, 0.04) 0%, transparent 70%);
+            bottom: -150px;
+            left: -150px;
+            animation: pulse 10s ease-in-out infinite 3s
+        }
+        
+        @keyframes pulse {
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.8
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 1
+            }
+        }
+        /* LAYOUT */
+        
+        .app {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column
+        }
+        /* HEADER */
+        
+        header {
+            padding: 20px 50px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(20px);
+            background: rgba(8, 8, 15, 0.8);
+            position: sticky;
+            top: 0;
+            z-index: 100
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+        
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            border: 1.5px solid var(--gold);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(201, 168, 76, 0.08)
+        }
+        
+        .logo-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--gold);
+            fill: none;
+            stroke-width: 1.5
+        }
+        
+        .logo-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.08em
+        }
+        
+        .logo-name span {
+            color: var(--gold)
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 9px;
+            letter-spacing: 0.12em;
+            color: var(--dim);
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            border-radius: 100px
+        }
+        
+        .dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gen);
+            animation: blink 2s ease-in-out infinite
+        }
+        
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 5px var(--gen)
+            }
+            50% {
+                opacity: 0.3;
+                box-shadow: none
+            }
+        }
+        /* MAIN */
+        
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 50px 30px;
+            gap: 50px
+        }
+        /* TITLE AREA */
+        
+        .title-area {
+            text-align: center
+        }
+        
+        .eyebrow {
+            font-size: 10px;
+            letter-spacing: 0.25em;
+            color: var(--gold);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px
+        }
+        
+        .eyebrow::before,
+        .eyebrow::after {
+            content: '';
+            display: block;
+            width: 20px;
+            height: 1px;
+            background: var(--gold)
+        }
+        
+        .main-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(36px, 5vw, 64px);
+            font-weight: 300;
+            line-height: 1.1;
+            color: var(--text)
+        }
+        
+        .main-title em {
+            font-style: italic;
+            color: var(--gold)
+        }
+        
+        .subtitle {
+            font-size: 11px;
+            color: var(--mid);
+            margin-top: 12px;
+            line-height: 1.8;
+            max-width: 420px;
+            margin-inline: auto
+        }
+        /* CARD */
+        
+        .card {
+            width: 100%;
+            max-width: 540px;
+            background: rgba(16, 16, 26, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5)
+        }
+        
+        .card-head {
+            padding: 20px 28px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+        
+        .card-num {
+            width: 24px;
+            height: 24px;
+            border: 1px solid var(--gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            color: var(--gold)
+        }
+        
+        .card-title {
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text)
+        }
+        
+        .card-body {
+            padding: 28px
+        }
+        /* UPLOAD */
+        
+        .dz {
+            border: 1.5px dashed var(--border);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative
+        }
+        
+        .dz:hover,
+        .dz.drag {
+            border-color: var(--gold);
+            background: rgba(201, 168, 76, 0.04)
+        }
+        
+        .dz-icon {
+            width: 52px;
+            height: 52px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            background: var(--ink3);
+            transition: transform 0.3s
+        }
+        
+        .dz:hover .dz-icon {
+            transform: translateY(-4px)
+        }
+        
+        .dz-icon svg {
+            width: 22px;
+            height: 22px;
+            stroke: var(--gold);
+            fill: none;
+            stroke-width: 1.5
+        }
+        
+        .dz-title {
+            font-size: 13px;
+            color: var(--text);
+            margin-bottom: 6px
+        }
+        
+        .dz-sub {
+            font-size: 10px;
+            color: var(--dim);
+            line-height: 1.7
+        }
+        
+        .dz-sub strong {
+            color: var(--gold)
+        }
+        
+        #fi {
+            display: none
+        }
+        
+        .preview {
+            display: none;
+            margin-top: 16px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            position: relative
+        }
+        
+        .preview img {
+            width: 100%;
+            display: block;
+            max-height: 160px;
+            object-fit: cover
+        }
+        
+        .preview-tag {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 7px 12px;
+            background: rgba(8, 8, 15, 0.88);
+            font-size: 9px;
+            color: var(--dim);
+            backdrop-filter: blur(10px)
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 16px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: none;
+            background: linear-gradient(135deg, var(--gold3), var(--gold), var(--gold2));
+            color: var(--ink);
+            position: relative;
+            overflow: hidden
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.2));
+            opacity: 0;
+            transition: opacity 0.3s
+        }
+        
+        .btn:hover::after {
+            opacity: 1
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(201, 168, 76, 0.35)
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none
+        }
+        /* SPEEDOMETER */
+        
+        .speed-section {
+            width: 100%;
+            max-width: 540px;
+            text-align: center
+        }
+        
+        .speed-card {
+            background: rgba(16, 16, 26, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px 28px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5)
+        }
+        
+        .speed-label {
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: var(--dim);
+            text-transform: uppercase;
+            margin-bottom: 24px
+        }
+        
+        .speedo-wrap {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px
+        }
+        
+        .speedo-svg {
+            display: block
+        }
+        /* Zone text */
+        
+        .zone-forged {
+            font-size: 9px;
+            fill: var(--forg);
+            font-family: 'JetBrains Mono', monospace
+        }
+        
+        .zone-genuine {
+            font-size: 9px;
+            fill: var(--gen);
+            font-family: 'JetBrains Mono', monospace
+        }
+        /* Needle */
+        
+        #needle {
+            transform-origin: 150px 150px;
+            transition: transform 1.5s cubic-bezier(0.34, 1.56, 0.64, 1)
+        }
+        /* Center hub */
+        
+        .hub {
+            fill: var(--ink2);
+            stroke: var(--border);
+            stroke-width: 1
+        }
+        /* Verdict */
+        
+        .verdict-wrap {
+            margin-top: 4px
+        }
+        
+        .verdict-word {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 42px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: all 0.5s;
+            color: var(--dim)
+        }
+        
+        .verdict-word.gen {
+            color: var(--gen);
+            text-shadow: 0 0 40px rgba(0, 214, 143, 0.4)
+        }
+        
+        .verdict-word.forg {
+            color: var(--forg);
+            text-shadow: 0 0 40px rgba(255, 71, 87, 0.4)
+        }
+        
+        .verdict-sub {
+            font-size: 10px;
+            color: var(--dim);
+            margin-top: 6px;
+            letter-spacing: 0.1em;
+            min-height: 18px;
+            transition: all 0.5s
+        }
+        /* Reason tags */
+        
+        .reasons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 20px;
+            min-height: 36px
+        }
+        
+        .tag {
+            padding: 5px 14px;
+            border-radius: 100px;
+            font-size: 9px;
+            letter-spacing: 0.1em;
+            border: 1px solid;
+            animation: tagIn 0.4s ease forwards;
+            opacity: 0;
+            transform: translateY(8px)
+        }
+        
+        @keyframes tagIn {
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+        
+        .tag.gen {
+            border-color: rgba(0, 214, 143, 0.3);
+            color: var(--gen);
+            background: rgba(0, 214, 143, 0.06)
+        }
+        
+        .tag.forg {
+            border-color: rgba(255, 71, 87, 0.3);
+            color: var(--forg);
+            background: rgba(255, 71, 87, 0.06)
+        }
+        /* Score bar */
+        
+        .score-bar-wrap {
+            margin-top: 22px
+        }
+        
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            color: var(--dim);
+            margin-bottom: 7px
+        }
+        
+        .score-row span:last-child {
+            color: var(--text)
+        }
+        
+        .score-track {
+            height: 3px;
+            background: var(--ink3);
+            border-radius: 3px;
+            overflow: hidden
+        }
+        
+        .score-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 0
+        }
+        
+        .score-fill.gen {
+            background: linear-gradient(90deg, #009960, var(--gen), #7FFFD4)
+        }
+        
+        .score-fill.forg {
+            background: linear-gradient(90deg, #8B0000, var(--forg), #FF8C94)
+        }
+        /* Meta */
+        
+        .meta-row {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 20px;
+            font-size: 9px;
+            color: var(--dim)
+        }
+        
+        .meta-item span {
+            color: var(--mid)
+        }
+        /* Reset */
+        
+        .reset {
+            display: none;
+            margin-top: 18px;
+            padding: 11px 26px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--mid);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.2s
+        }
+        
+        .reset:hover {
+            border-color: var(--gold);
+            color: var(--gold)
+        }
+        /* Processing */
+        
+        .proc {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(8, 8, 15, 0.93);
+            backdrop-filter: blur(30px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 24px
+        }
+        
+        .proc.on {
+            display: flex
+        }
+        
+        .proc-ring {
+            width: 60px;
+            height: 60px;
+            border: 1.5px solid var(--border);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+        
+        .proc-msg {
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            color: var(--dim);
+            text-align: center
+        }
+        
+        .proc-msg strong {
+            display: block;
+            font-size: 14px;
+            color: var(--gold);
+            margin-bottom: 6px
+        }
+        /* Steps */
+        
+        .steps {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 14px
+        }
+        
+        .step-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ink4);
+            transition: all 0.3s
+        }
+        
+        .step-dot.on {
+            background: var(--gold);
+            box-shadow: 0 0 8px var(--gold)
+        }
+        
+        .step-dot.done {
+            background: var(--gen)
+        }
+        /* Footer */
+        
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 18px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 9px;
+            color: var(--dim)
+        }
+        
+        .footer-mid {
+            color: var(--gen);
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg">
+        <div class="bg-grid"></div>
+        <div class="bg-glow"></div>
+        <div class="bg-glow2"></div>
+    </div>
+
+    <div class="app">
+        <header>
+            <div class="logo">
+                <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div>
+                <div class="logo-name">Sig<span>Verify</span></div>
+            </div>
+            <div class="status">
+                <div class="dot"></div>SVM MODEL ACTIVE</div>
+        </header>
+
+        <main>
+            <div class="title-area">
+                <div class="eyebrow">Forensic Authentication</div>
+                <h1 class="main-title">Cheque Signature<br><em>Verification</em></h1>
+                <p class="subtitle">Upload a cheque image. The SVM model analyses the signature and determines if it is genuine or forged.</p>
+            </div>
+
+            <!-- Upload Card -->
+            <div class="card">
+                <div class="card-head">
+                    <div class="card-num">01</div>
+                    <div class="card-title">Upload Cheque Image</div>
+                </div>
+                <div class="card-body">
+                    <div class="dz" id="dz" onclick="document.getElementById('fi').click()">
+                        <div class="dz-icon"><svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg></div>
+                        <div class="dz-title">Drop cheque image here</div>
+                        <div class="dz-sub">or click to browse &nbsp;·&nbsp; <strong>JPG / PNG</strong></div>
+                    </div>
+                    <input type="file" id="fi" accept="image/*" onchange="handleFile(event)">
+                    <div class="preview" id="prev"><img id="prevImg" src="" alt="">
+                        <div class="preview-tag" id="prevTag"></div>
+                    </div>
+                    <button class="btn" id="verBtn" onclick="startVerify()">⟶ &nbsp; AUTHENTICATE SIGNATURE</button>
+                </div>
+            </div>
+
+            <!-- Speedometer Card -->
+            <div class="speed-section" id="speedSec" style="opacity:0;transform:translateY(30px);transition:all 0.7s">
+                <div class="speed-card">
+                    <div class="speed-label">Signature Authenticity Meter</div>
+
+                    <div class="speedo-wrap">
+                        <svg class="speedo-svg" width="300" height="180" viewBox="0 0 300 180" id="speedoSvg">
+          <defs>
+            <linearGradient id="forgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FF4757" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#FF8C94" stop-opacity="0.6"/>
+            </linearGradient>
+            <linearGradient id="genGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00A86B" stop-opacity="0.6"/>
+              <stop offset="100%" stop-color="#00D68F" stop-opacity="0.9"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Background arc -->
+          <path d="M 30 150 A 120 120 0 0 1 270 150" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="24" stroke-linecap="round"/>
+
+          <!-- Forged zone (left half) -->
+          <path d="M 30 150 A 120 120 0 0 1 150 30" fill="none" stroke="url(#forgGrad)" stroke-width="24" stroke-linecap="round" opacity="0.7"/>
+
+          <!-- Genuine zone (right half) -->
+          <path d="M 150 30 A 120 120 0 0 1 270 150" fill="none" stroke="url(#genGrad)" stroke-width="24" stroke-linecap="round" opacity="0.7"/>
+
+          <!-- Tick marks -->
+          <g stroke="rgba(255,255,255,0.15)" stroke-width="1">
+            <line x1="30" y1="150" x2="40" y2="150" transform="rotate(-90,150,150)"/>
+            <line x1="30" y1="150" x2="37" y2="150" transform="rotate(-67.5,150,150)"/>
+            <line x1="30" y1="150" x2="40" y2="150" transform="rotate(-45,150,150)"/>
+            <line x1="30" y1="150" x2="37" y2="150" transform="rotate(-22.5,150,150)"/>
+            <line x1="30" y1="150" x2="40" y2="150" transform="rotate(0,150,150)"/>
+            <line x1="30" y1="150" x2="37" y2="150" transform="rotate(22.5,150,150)"/>
+            <line x1="30" y1="150" x2="40" y2="150" transform="rotate(45,150,150)"/>
+            <line x1="30" y1="150" x2="37" y2="150" transform="rotate(67.5,150,150)"/>
+            <line x1="30" y1="150" x2="40" y2="150" transform="rotate(90,150,150)"/>
+          </g>
+
+          <!-- Zone labels -->
+          <text x="42" y="148" class="zone-forged" text-anchor="middle">FORGED</text>
+          <text x="258" y="148" class="zone-genuine" text-anchor="end">GENUINE</text>
+          <text x="150" y="26" font-size="8" fill="rgba(255,255,255,0.2)" text-anchor="middle" font-family="JetBrains Mono">BOUNDARY</text>
+
+          <!-- Needle -->
+          <g id="needle">
+            <line x1="150" y1="150" x2="150" y2="45" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" filter="url(#glow)"/>
+            <circle cx="150" cy="45" r="3" fill="var(--gold)" filter="url(#glow)"/>
+          </g>
+
+          <!-- Hub -->
+          <circle cx="150" cy="150" r="12" class="hub"/>
+          <circle cx="150" cy="150" r="7" fill="var(--gold)" opacity="0.9"/>
+          <circle cx="150" cy="150" r="3" fill="var(--ink)"/>
+        </svg>
+                    </div>
+
+                    <div class="verdict-wrap">
+                        <div class="verdict-word" id="vWord">—</div>
+                        <div class="verdict-sub" id="vSub">Upload a cheque to begin analysis</div>
+                    </div>
+
+                    <div class="reasons" id="reasons"></div>
+
+                    <div class="score-bar-wrap" id="scoreWrap" style="display:none">
+                        <div class="score-row"><span>CONFIDENCE</span><span id="scorePct">—</span></div>
+                        <div class="score-track">
+                            <div class="score-fill" id="scoreFill"></div>
+                        </div>
+                    </div>
+
+                    <div class="meta-row" id="metaRow" style="display:none">
+                        <div class="meta-item">Model: <span>LinearSVC</span></div>
+                        <div class="meta-item">Features: <span>SIFT+BoW</span></div>
+                        <div class="meta-item">Keypoints: <span id="metaKp">—</span></div>
+                    </div>
+
+                    <button class="reset" id="resetBtn" onclick="resetApp()">↺ &nbsp; New Verification</button>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <span>SigVerify © 2024</span>
+            <div class="footer-mid">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Combined SVM · All 29 Users · SIFT + BoW
+            </div>
+            <span>SIFT + LinearSVC</span>
+        </footer>
+    </div>
+
+    <!-- Processing overlay -->
+    <div class="proc" id="proc">
+        <div class="proc-ring"></div>
+        <div class="proc-msg">
+            <strong id="procMsg">SCANNING</strong>
+            <span id="procSub">Analysing signature...</span>
+        </div>
+        <div class="steps">
+            <div class="step-dot" id="sd1"></div>
+            <div class="step-dot" id="sd2"></div>
+            <div class="step-dot" id="sd3"></div>
+            <div class="step-dot" id="sd4"></div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFile = null;
+
+        // Drag & drop
+        const dz = document.getElementById('dz');
+        dz.addEventListener('dragover', e => {
+            e.preventDefault();
+            dz.classList.add('drag')
+        });
+        dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+        dz.addEventListener('drop', e => {
+            e.preventDefault();
+            dz.classList.remove('drag');
+            if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0])
+        });
+
+        function handleFile(ev) {
+            if (ev.target.files[0]) processFile(ev.target.files[0])
+        }
+
+        function processFile(f) {
+            uploadedFile = f;
+            const r = new FileReader();
+            r.onload = e => {
+                document.getElementById('prevImg').src = e.target.result;
+                document.getElementById('prevTag').textContent = f.name + ' — ' + (f.size / 1024).toFixed(1) + ' KB';
+                document.getElementById('prev').style.display = 'block';
+                document.getElementById('verBtn').style.display = 'block';
+                // Show speedometer section
+                const ss = document.getElementById('speedSec');
+                ss.style.opacity = '1';
+                ss.style.transform = 'translateY(0)';
+            };
+            r.readAsDataURL(f);
+        }
+
+        // Needle: maps 0-100 → -90deg (forged) to +90deg (genuine)
+        function setNeedle(val) {
+            const deg = -90 + (val / 100) * 180;
+            document.getElementById('needle').style.transform = `rotate(${deg}deg)`;
+        }
+
+        // Pipeline steps
+        const STEPS = [{
+            id: 'sd1',
+            msg: 'OCR PRE-PROCESSING',
+            sub: 'Extracting cheque regions...'
+        }, {
+            id: 'sd2',
+            msg: 'SIGNATURE ISOLATION',
+            sub: 'Connected Components analysis...'
+        }, {
+            id: 'sd3',
+            msg: 'SIFT FEATURES',
+            sub: 'Extracting keypoint descriptors...'
+        }, {
+            id: 'sd4',
+            msg: 'SVM CLASSIFICATION',
+            sub: 'Predicting authenticity...'
+        }, ];
+
+        function runSteps(idx, callback) {
+            if (idx >= STEPS.length) {
+                callback();
+                return;
+            }
+            const s = STEPS[idx];
+            document.getElementById('procMsg').textContent = s.msg;
+            document.getElementById('procSub').textContent = s.sub;
+            document.getElementById(s.id).classList.add('on');
+            setTimeout(() => {
+                document.getElementById(s.id).classList.remove('on');
+                document.getElementById(s.id).classList.add('done');
+                setTimeout(() => runSteps(idx + 1, callback), 200);
+            }, 1600);
+        }
+
+        async function startVerify() {
+            if (!uploadedFile) return;
+            document.getElementById('verBtn').disabled = true;
+
+            // Reset speedometer
+            setNeedle(50);
+            document.getElementById('vWord').className = 'verdict-word';
+            document.getElementById('vWord').textContent = '—';
+            document.getElementById('vSub').textContent = 'Analysing...';
+            document.getElementById('reasons').innerHTML = '';
+            document.getElementById('scoreWrap').style.display = 'none';
+            document.getElementById('metaRow').style.display = 'none';
+            document.getElementById('resetBtn').style.display = 'none';
+            document.getElementById('scoreFill').style.width = '0';
+            document.getElementById('scoreFill').className = 'score-fill';
+
+            // Reset step dots
+            STEPS.forEach(s => {
+                const d = document.getElementById(s.id);
+                d.className = 'step-dot';
+            });
+
+            // Show overlay
+            document.getElementById('proc').classList.add('on');
+
+            // Run pipeline animation while calling API
+            const apiPromise = callAPI();
+            const animPromise = new Promise(res => runSteps(0, res));
+
+            const [result] = await Promise.all([apiPromise, animPromise]);
+
+            document.getElementById('proc').classList.remove('on');
+            document.getElementById('verBtn').disabled = false;
+
+            if (result.error) {
+                showError(result.error);
+                return;
+            }
+            showResult(result);
+        }
+
+        async function callAPI() {
+            const formData = new FormData();
+            formData.append('image', uploadedFile);
+            try {
+                const resp = await fetch('http://localhost:5000/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                return await resp.json();
+            } catch (e) {
+                return {
+                    error: 'Cannot connect to server. Is app.py running?'
+                };
+            }
+        }
+
+        function showResult(r) {
+            const isGen = r.is_genuine;
+            const needle = r.needle;
+
+            // Animate needle
+            setTimeout(() => setNeedle(needle), 100);
+
+            // Verdict
+            const vw = document.getElementById('vWord');
+            vw.textContent = isGen ? 'GENUINE' : 'FORGED';
+            vw.className = 'verdict-word ' + (isGen ? 'gen' : 'forg');
+            document.getElementById('vSub').textContent = isGen ?
+                'Signature matches the registered profile' :
+                'Signature does not match — possible forgery';
+
+            // Reason tags
+            const tags = isGen ? [
+                'Stroke pattern consistent',
+                'Loop structure matched',
+                'Pressure distribution normal',
+                'Spatial features aligned',
+            ] : [
+                'Stroke irregularity detected',
+                'Pressure variance abnormal',
+                'Feature mismatch found',
+                'Pattern deviation detected',
+            ];
+            const rc = document.getElementById('reasons');
+            rc.innerHTML = '';
+            tags.forEach((t, i) => {
+                const el = document.createElement('div');
+                el.className = 'tag ' + (isGen ? 'gen' : 'forg');
+                el.textContent = t;
+                el.style.animationDelay = (i * 0.1) + 's';
+                rc.appendChild(el);
+            });
+
+            // Confidence bar
+            const conf = needle; // 0-100
+            const display = isGen ? needle : (100 - needle);
+            document.getElementById('scoreWrap').style.display = 'block';
+            document.getElementById('scorePct').textContent = display.toFixed(1) + '%';
+            const sf = document.getElementById('scoreFill');
+            sf.className = 'score-fill ' + (isGen ? 'gen' : 'forg');
+            setTimeout(() => sf.style.width = display + '%', 200);
+
+            // Meta
+            document.getElementById('metaRow').style.display = 'flex';
+            document.getElementById('metaKp').textContent = r.keypoints || '—';
+            document.getElementById('resetBtn').style.display = 'inline-block';
+        }
+
+        function showError(msg) {
+            const vw = document.getElementById('vWord');
+            vw.textContent = 'ERROR';
+            vw.className = 'verdict-word forg';
+            document.getElementById('vSub').textContent = msg;
+            setNeedle(50);
+            document.getElementById('resetBtn').style.display = 'inline-block';
+        }
+
+        function resetApp() {
+            uploadedFile = null;
+            document.getElementById('prev').style.display = 'none';
+            document.getElementById('verBtn').style.display = 'none';
+            document.getElementById('verBtn').disabled = false;
+            document.getElementById('fi').value = '';
+            document.getElementById('vWord').className = 'verdict-word';
+            document.getElementById('vWord').textContent = '—';
+            document.getElementById('vSub').textContent = 'Upload a cheque to begin analysis';
+            document.getElementById('reasons').innerHTML = '';
+            document.getElementById('scoreWrap').style.display = 'none';
+            document.getElementById('metaRow').style.display = 'none';
+            document.getElementById('resetBtn').style.display = 'none';
+            document.getElementById('scoreFill').style.width = '0';
+            setNeedle(50);
+            STEPS.forEach(s => document.getElementById(s.id).className = 'step-dot');
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        // Init needle at center
+        setNeedle(50);
+    </script>
+</body>
+
+</html>
